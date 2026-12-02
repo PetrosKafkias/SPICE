@@ -7,7 +7,7 @@ import PilotFlag from '../components/PilotFlag';
 import { useI18n } from '../context/I18nContext';
 import { authRoute } from '../lib/authRedirect';
 import { apiRequest } from '../lib/api';
-import { getCrossSiteConclusions, getPilotSiteDetails } from '../data/pilotSiteDetails';
+import { getCrossSiteConclusions, getPilotSiteDetails, partnerName } from '../data/pilotSiteDetails';
 import { statusKey } from '../lib/statusLabel';
 import type { TranslationKey } from '../i18n/translations';
 import mapImage from '../../imports/Homepage/087caaf231c4809ec526b07765a4cd03a2735839.png';
@@ -190,7 +190,7 @@ export default function PilotSitesPage() {
                       <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <div className="border-2 border-[#e5e5e5] p-4"><p className="text-[11px] font-bold uppercase text-[#999]">{t('pilots.task')}</p><p className="mt-1 text-[15px] font-semibold text-[#444]">{site.task}</p></div>
                         <div className="border-2 border-[#e5e5e5] p-4"><p className="text-[11px] font-bold uppercase text-[#999]">{t('pilots.theme')}</p><p className="mt-1 text-[15px] font-semibold text-[#444]">{site.theme}</p></div>
-                        <div className="border-2 border-[#e5e5e5] p-4"><p className="text-[11px] font-bold uppercase text-[#999]">{t('pilots.lead')}</p><p className="mt-1 text-[15px] font-semibold text-[#444]">{site.lead}{site.participants.length > 0 ? ` · ${site.participants.join(', ')}` : ''}</p></div>
+                        <div className="border-2 border-[#e5e5e5] p-4"><p className="text-[11px] font-bold uppercase text-[#999]">{t('pilots.lead')}</p><p className="mt-1 text-[15px] font-semibold text-[#444]">{partnerName(site.lead) ? `${partnerName(site.lead)} (${site.lead})` : site.lead}{site.participants.length > 0 ? ` · ${site.participants.join(', ')}` : ''}</p></div>
                         <div className="border-2 border-[#e5e5e5] p-4"><p className="text-[11px] font-bold uppercase text-[#999]">{t('pilots.deliverable')}</p><p className="mt-1 text-[15px] font-semibold text-[#444]">{site.deliverable}</p></div>
                       </div>
 
@@ -258,6 +258,13 @@ export default function PilotSitesPage() {
           )}
 
           {status === 'ready' && !slug && (
+            <div className="mb-6 flex items-center gap-3 bg-[#fff4e9] px-5 py-3.5">
+              <FileCheck2 size={20} className="flex-shrink-0 text-[#ca7428]" />
+              <p className="text-[14px] font-semibold text-[#444]">{t('pilots.masterplanDue')}</p>
+            </div>
+          )}
+
+          {status === 'ready' && !slug && (
             <div className="grid gap-6 md:grid-cols-2">
               {pilots.map((pilot) => {
                 const detail = pilotSiteDetails[pilot.slug];
@@ -268,11 +275,18 @@ export default function PilotSitesPage() {
                     <p className="mt-1 text-[15px] font-semibold text-[#777]">{pilotText(pilot.slug, 'country')} - {pilotText(pilot.slug, 'title')}</p>
                     <p className="mt-4 line-clamp-3 text-[15px] leading-relaxed text-[#555]">{pilotText(pilot.slug, 'description')}</p>
                     {detail && (
-                      <div className="mt-4 flex flex-wrap gap-1.5">
-                        <span className="bg-gray-100 px-2.5 py-1 text-[11px] font-semibold text-[#555]">{detail.task}</span>
-                        <span className="bg-gray-100 px-2.5 py-1 text-[11px] font-semibold text-[#555]">{t('pilots.lead')}: {detail.lead}</span>
-                        <span className="bg-gray-100 px-2.5 py-1 text-[11px] font-semibold text-[#555]">{t('pilots.masterplanDue')}</span>
-                      </div>
+                      <dl className="mt-5 grid grid-cols-[auto_minmax(0,1fr)] border-t-2 border-[#eee] pt-4">
+                        <div className="pr-5">
+                          <dt className="text-[11px] font-bold uppercase tracking-wide text-[#999]">{t('pilots.task')}</dt>
+                          <dd className="mt-1 text-[14px] font-semibold text-[#444]">{detail.task}</dd>
+                        </div>
+                        <div className="border-l-2 border-[#eee] pl-5">
+                          <dt className="text-[11px] font-bold uppercase tracking-wide text-[#999]">{t('pilots.leadPartner')}</dt>
+                          <dd className="mt-1 text-[14px] font-semibold text-[#444]">
+                            {partnerName(detail.lead) ? <>{partnerName(detail.lead)} <span className="font-normal text-[#777]">({detail.lead})</span></> : detail.lead}
+                          </dd>
+                        </div>
+                      </dl>
                     )}
                     <span className="mt-auto inline-flex w-fit items-center gap-2 pt-6 text-[15px] font-bold text-[#ca7428]">{t('common.continue')}<ArrowRight size={17} /></span>
                   </Link>

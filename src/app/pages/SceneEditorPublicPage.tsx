@@ -20,7 +20,7 @@ const LAYERS = [
 
 // 3D scenes are prepared per pilot site; pilots without a scene show an explanation instead of the viewer.
 const PILOT_SCENES: Record<string, { image: string; area: string }> = {
-  thessaloniki: { image: sceneImg, area: 'Parko Kritis' },
+  thessaloniki: { image: sceneImg, area: 'Mina Patrikiou' },
 };
 
 interface StoredSceneState {

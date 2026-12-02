@@ -8,6 +8,18 @@ import pilotSitesPt from './localized/pilotSites.pt.json';
 // Sourced from the SPICE WP5 2nd Plenary presentation (Demo Action Plan / implementation roadmap).
 // Static reference content describing each demo site's masterplan brief — not user-editable.
 
+// Full names of the consortium partners that lead or take part in the pilots, keyed by acronym.
+const PARTNER_NAMES: Record<string, string> = {
+  KEPA: 'Business and Cultural Development Centre',
+  ARRSA: 'Agencja Rozwoju Regionalnego S.A.',
+  miB: 'Make It Better',
+  AF: 'Arctic Factory',
+};
+
+export function partnerName(acronym: string) {
+  return PARTNER_NAMES[acronym];
+}
+
 export interface DetailSection {
   title: string;
   paragraphs?: string[];
