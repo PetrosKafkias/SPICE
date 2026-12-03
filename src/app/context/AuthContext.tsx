@@ -11,6 +11,7 @@ export interface AuthUser {
   accountStatus: 'active' | 'suspended' | 'pending_approval';
   pilotSite: string;
   communityNeeds: string[];
+  gender?: string | null;
   phone: string;
   locale: 'EN' | 'EL' | 'FI' | 'PL' | 'PT';
   preferences: {
@@ -30,6 +31,8 @@ export interface RegisterInput {
   confirmPassword: string;
   pilotSite: string;
   communityNeeds: string[];
+  /** Optional, in the words of the person. */
+  gender?: string;
   locale: string;
   acceptedTerms: boolean;
   returnTo?: string;

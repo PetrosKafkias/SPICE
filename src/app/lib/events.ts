@@ -83,23 +83,30 @@ export interface EventAttachment {
   createdAt: string;
 }
 
-export interface EventSurvey {
-  influenceScore?: number | null;
-  underrepresentedPct?: number | null;
-  accessibilityPct?: number | null;
-  trustScore?: number | null;
-  belongingPct?: number | null;
-  validationPct?: number | null;
-  link?: string | null;
+/** Usability of one tool used in the event: share of its raters with an average of 4 or more. */
+export interface EventToolUsability {
+  activityId: number;
+  pct: number | null;
+  respondents: number | null;
 }
 
-export interface EventOpeningCheck {
-  method?: string | null;
+/** The post-event survey analysis. Scores are averages from 1 to 5; Pct fields go from 0 to 100. */
+export interface EventSurvey {
   respondents?: number | null;
-  statement1Agree?: number | null;
-  statement2Agree?: number | null;
-  statement1Pct?: number | null;
-  statement2Pct?: number | null;
+  influenceScore?: number | null;
+  influenceBaseline?: number | null;
+  accessibilityPct?: number | null;
+  trustScore?: number | null;
+  fairnessScore?: number | null;
+  belongingPct?: number | null;
+  feedbackInfluencedPct?: number | null;
+  underrepresentedCount?: number | null;
+  underrepresentedTotal?: number | null;
+  /** Worked out by the server from the two counts above. */
+  underrepresentedPct?: number | null;
+  validationPct?: number | null;
+  toolUsability?: EventToolUsability[];
+  link?: string | null;
 }
 
 /**
@@ -114,8 +121,9 @@ export interface EventReport {
   insights: string | null;
   updatedAt: string;
   summaryScope?: string | null;
-  openingCheck?: EventOpeningCheck;
   survey?: EventSurvey;
+  /** Google Drive folder with the annexes of the event. */
+  driveFolderUrl?: string | null;
   activityNotes?: Array<{ activityId: number; minutes: string; feedback: string }>;
   attachments?: EventAttachment[];
 }

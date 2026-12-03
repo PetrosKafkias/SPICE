@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { ArrowRight, CircleAlert, HeartHandshake, Lock, Mail, MailCheck, MapPin, UserCircle2 } from 'lucide-react';
+import { ArrowRight, CircleAlert, HeartHandshake, Lock, Mail, MailCheck, MapPin, UserCircle2, UserRound } from 'lucide-react';
 import AuthLayout from '../components/AuthLayout';
 import FormDropdown from '../components/FormDropdown';
 import FormMultiSelect from '../components/FormMultiSelect';
@@ -37,7 +37,7 @@ const COMMUNITY_NEEDS: Array<{ value: string; labelKey: TranslationKey }> = [
 export default function RegisterPage() {
   const navigate = useNavigate(); const [searchParams] = useSearchParams();
   const { user, register } = useAuth(); const { language, t, tp } = useI18n();
-  const [form, setForm] = useState({ fullName: '', email: '', password: '', confirmPassword: '', pilotSite: '', communityNeeds: [] as string[] });
+  const [form, setForm] = useState({ fullName: '', email: '', password: '', confirmPassword: '', pilotSite: '', communityNeeds: [] as string[], gender: '' });
   const [agreed, setAgreed] = useState(false); const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(''); const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [validationAttempted, setValidationAttempted] = useState(false); const [shake, setShake] = useState(false);
@@ -99,6 +99,7 @@ export default function RegisterPage() {
       <FormField className="gap-2 text-[16px] font-semibold">{requiredLabel(t('auth.email'))}<span data-field-control className={fieldClass('email')}><Mail size={20}/><input required className="min-w-0 flex-1 bg-transparent text-[15px] font-medium outline-none" type="email" autoComplete="email" placeholder={t('auth.emailPlaceholder')} value={form.email} onChange={update('email')} aria-invalid={!!fieldErrors.email} aria-describedby={fieldErrors.email ? 'email-error' : undefined}/></span>{errorText('email')}</FormField>
       <FieldGroup className="gap-2 text-[16px] font-semibold"><span id="pilot-site-label">{requiredLabel(t('auth.pilotSite'))}</span><FormDropdown required id="pilot-site" labelledBy="pilot-site-label pilot-site" value={form.pilotSite} placeholder={t('auth.pilotPlaceholder')} options={PILOT_SITES.map((value) => ({value,label:value}))} icon={<MapPin size={20}/>} invalid={!!fieldErrors.pilotSite} onChange={(value) => setValue('pilotSite', value)}/>{errorText('pilotSite')}</FieldGroup>
       <FieldGroup className="gap-2 text-[16px] font-semibold"><span id="community-needs-label">{t('auth.communityNeeds')}</span><FormMultiSelect id="community-needs" labelledBy="community-needs-label community-needs" values={form.communityNeeds} placeholder={t('auth.communityNeedsPlaceholder')} summary={tp(form.communityNeeds.length, { one: 'auth.communityNeedsSelected.one', few: 'auth.communityNeedsSelected.few', many: 'auth.communityNeedsSelected.many', other: 'auth.communityNeedsSelected.other' }, { count: form.communityNeeds.length })} options={COMMUNITY_NEEDS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))} icon={<HeartHandshake size={20}/>} onChange={setCommunityNeeds}/></FieldGroup>
+      <FormField className="gap-2 text-[16px] font-semibold"><span>{t('auth.gender')} <span className="text-[14px] font-normal text-[#666]">{t('auth.genderHint')}</span></span><span data-field-control className={fieldClass('gender')}><UserRound size={20}/><input className="min-w-0 flex-1 bg-transparent text-[15px] font-medium outline-none" type="text" maxLength={60} autoComplete="sex" value={form.gender} onChange={update('gender')}/></span></FormField>
       <FormGrid className="gap-4 sm:grid-cols-2">
         <FormField className="gap-2 text-[16px] font-semibold">{requiredLabel(t('auth.password'))}<span data-field-control className={fieldClass('password')}><Lock size={20}/><input required className="min-w-0 flex-1 bg-transparent text-[15px] font-medium outline-none" type="password" autoComplete="new-password" placeholder={t('auth.passwordPlaceholder')} value={form.password} onChange={update('password')} aria-invalid={!!fieldErrors.password} aria-describedby={fieldErrors.password ? 'password-error' : undefined}/></span>{errorText('password')}</FormField>
         <FormField className="gap-2 text-[16px] font-semibold">{requiredLabel(t('auth.confirmPassword'))}<span data-field-control className={fieldClass('confirmPassword')}><Lock size={20}/><input required className="min-w-0 flex-1 bg-transparent text-[15px] font-medium outline-none" type="password" autoComplete="new-password" placeholder={t('auth.confirmPasswordPlaceholder')} value={form.confirmPassword} onChange={update('confirmPassword')} aria-invalid={!!fieldErrors.confirmPassword} aria-describedby={fieldErrors.confirmPassword ? 'confirmPassword-error' : undefined}/></span>{errorText('confirmPassword')}</FormField>

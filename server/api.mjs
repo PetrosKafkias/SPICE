@@ -126,6 +126,7 @@ function serializeUser(row) {
     accountStatus: row.account_status || 'active',
     pilotSite: row.pilot_site,
     communityNeeds: parseJson(row.community_needs_json, []),
+    gender: row.gender || null,
     phone: row.phone,
     locale: row.locale,
     preferences: {
@@ -967,7 +968,42 @@ function eventFromRow(row, { staff = false, registered = false, registrationCoun
 const EVENT_ATTACHMENT_KINDS = Object.freeze(['invitation', 'agenda', 'attendance', 'presentation', 'photo', 'press']);
 const EVENT_ATTACHMENT_DATA_PATTERN = /^data:(application\/pdf|image\/(?:png|jpeg|webp)|application\/vnd\.openxmlformats-officedocument\.(?:wordprocessingml\.document|presentationml\.presentation|spreadsheetml\.sheet)|application\/msword|application\/vnd\.ms-powerpoint|text\/plain);base64,[A-Za-z0-9+/=]+$/;
 const EVENT_ATTACHMENT_MAX_LENGTH = 750_000;
-const SURVEY_FIELDS = Object.freeze(['influenceScore', 'underrepresentedPct', 'accessibilityPct', 'trustScore', 'belongingPct', 'validationPct', 'link']);
+// The indicators of the post-event survey analysis, as in the SPICE event report template. Scores
+// are averages from 1 to 5, percentages go from 0 to 100 and counts are numbers of respondents.
+const SURVEY_NUMBER_FIELDS = Object.freeze({
+  respondents: 'count',
+  influenceScore: 'score',
+  influenceBaseline: 'score',
+  accessibilityPct: 'percent',
+  trustScore: 'score',
+  fairnessScore: 'score',
+  belongingPct: 'percent',
+  feedbackInfluencedPct: 'percent',
+  underrepresentedCount: 'count',
+  underrepresentedTotal: 'count',
+  // Kept for reports saved before the two counts were asked.
+  underrepresentedPct: 'percent',
+  validationPct: 'percent',
+});
+const SURVEY_FIELD_ERRORS = Object.freeze({
+  score: 'Enter an average from 1 to 5.',
+  percent: 'Enter a percentage from 0 to 100.',
+  count: 'Enter a whole number.',
+});
+
+function surveyNumber(value, kind) {
+  if (value === '' || value == null) return null;
+  const number = Number(value);
+  if (!Number.isFinite(number)) return undefined;
+  if (kind === 'score') return number >= 1 && number <= 5 ? Math.round(number * 100) / 100 : undefined;
+  if (kind === 'percent') return number >= 0 && number <= 100 ? Math.round(number * 10) / 10 : undefined;
+  return Number.isInteger(number) && number >= 0 && number <= 100000 ? number : undefined;
+}
+
+function webLink(value) {
+  const link = cleanText(value, 500);
+  return link && !/^https?:\/\//i.test(link) ? undefined : link;
+}
 
 function percentage(part, total) {
   const a = Number(part);
@@ -991,16 +1027,11 @@ function eventReportFor(db, eventRow, { staff = false } = {}) {
     updatedAt: row.updated_at,
   };
   if (!staff) return report;
-  const openingCheck = parseJson(row.opening_check_json, {});
   return {
     ...report,
     summaryScope: row.summary_scope || null,
-    openingCheck: {
-      ...openingCheck,
-      statement1Pct: percentage(openingCheck.statement1Agree, openingCheck.respondents),
-      statement2Pct: percentage(openingCheck.statement2Agree, openingCheck.respondents),
-    },
     survey: parseJson(row.survey_json, {}),
+    driveFolderUrl: row.drive_folder_url || null,
     activityNotes: db.prepare('SELECT activity_id, minutes, feedback FROM hub_event_activity_notes WHERE event_id = ?').all(eventRow.id)
       .map((note) => ({ activityId: Number(note.activity_id), minutes: note.minutes || '', feedback: note.feedback || '' })),
     attachments: eventAttachmentsFor(db, eventRow.id),
@@ -1032,30 +1063,34 @@ function saveEventReport(db, eventRow, report, { requireCore, actor }) {
     if (participants == null) errors.participants = 'Enter the number of participants.';
     if (!summaryScope || summaryScope.length < 20) errors.summaryScope = 'Describe the summary and scope in at least 20 characters.';
   }
-  const opening = report.openingCheck && typeof report.openingCheck === 'object' ? report.openingCheck : {};
-  const openingCheck = {
-    method: cleanText(opening.method, 200),
-    respondents: numberOrNull(opening.respondents),
-    statement1Agree: numberOrNull(opening.statement1Agree),
-    statement2Agree: numberOrNull(opening.statement2Agree),
-  };
-  ['respondents', 'statement1Agree', 'statement2Agree'].forEach((key) => { if (openingCheck[key] === undefined) errors[`openingCheck.${key}`] = 'Enter a number.'; });
-  if (openingCheck.respondents != null && [openingCheck.statement1Agree, openingCheck.statement2Agree].some((count) => count != null && count > openingCheck.respondents)) {
-    errors['openingCheck.respondents'] = 'The number agreeing cannot exceed the number of respondents.';
-  }
   const surveyInput = report.survey && typeof report.survey === 'object' ? report.survey : {};
   const survey = {};
-  SURVEY_FIELDS.forEach((key) => {
-    if (key === 'link') {
-      const link = cleanText(surveyInput.link, 500);
-      if (link && !/^https?:\/\//i.test(link)) errors['survey.link'] = 'Enter a web address that starts with http:// or https://.';
-      survey.link = link;
-      return;
-    }
-    const value = numberOrNull(surveyInput[key], { max: key.endsWith('Pct') ? 100 : 100000 });
-    if (value === undefined) errors[`survey.${key}`] = key.endsWith('Pct') ? 'Enter a percentage from 0 to 100.' : 'Enter a number.';
+  Object.entries(SURVEY_NUMBER_FIELDS).forEach(([key, kind]) => {
+    const value = surveyNumber(surveyInput[key], kind);
+    if (value === undefined) errors[`survey.${key}`] = SURVEY_FIELD_ERRORS[kind];
     survey[key] = value;
   });
+  if (survey.underrepresentedCount != null && survey.underrepresentedTotal != null) {
+    if (survey.underrepresentedCount > survey.underrepresentedTotal) errors['survey.underrepresentedCount'] = 'This cannot be more than the respondents who answered the question.';
+    else survey.underrepresentedPct = percentage(survey.underrepresentedCount, survey.underrepresentedTotal);
+  }
+  // Tool usability is reported for each activity of the event, that is for each tool used in it.
+  const eventActivityIds = new Set(db.prepare('SELECT activity_id FROM hub_event_activities WHERE event_id = ?').all(eventRow.id).map((row) => Number(row.activity_id)));
+  survey.toolUsability = (Array.isArray(surveyInput.toolUsability) ? surveyInput.toolUsability : [])
+    .filter((item) => item && eventActivityIds.has(Number(item.activityId)))
+    .map((item) => {
+      const activityId = Number(item.activityId);
+      const pct = surveyNumber(item.pct, 'percent');
+      const respondents = surveyNumber(item.respondents, 'count');
+      if (pct === undefined) errors[`survey.toolUsability.${activityId}.pct`] = SURVEY_FIELD_ERRORS.percent;
+      if (respondents === undefined) errors[`survey.toolUsability.${activityId}.respondents`] = SURVEY_FIELD_ERRORS.count;
+      return { activityId, pct: pct ?? null, respondents: respondents ?? null };
+    })
+    .filter((item) => item.pct != null || item.respondents != null);
+  survey.link = webLink(surveyInput.link);
+  if (survey.link === undefined) errors['survey.link'] = 'Enter a web address that starts with http:// or https://.';
+  const driveFolderUrl = webLink(report.driveFolderUrl);
+  if (driveFolderUrl === undefined) errors.driveFolderUrl = 'Enter a web address that starts with http:// or https://.';
   const reportDate = report.date === undefined ? null : validEventDate(report.date);
   if (reportDate === undefined) errors.date = 'Enter a valid date.';
   if (Object.keys(errors).length) return errors;
@@ -1063,19 +1098,18 @@ function saveEventReport(db, eventRow, report, { requireCore, actor }) {
   const now = new Date().toISOString();
   db.prepare(`
     INSERT INTO hub_event_reports (event_id, report_date, location, participants, short_article, insights, summary_scope,
-      opening_check_json, survey_json, submitted_by_user_id, created_at, updated_at)
+      survey_json, drive_folder_url, submitted_by_user_id, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(event_id) DO UPDATE SET report_date=excluded.report_date, location=excluded.location,
       participants=excluded.participants, short_article=excluded.short_article, insights=excluded.insights,
-      summary_scope=excluded.summary_scope, opening_check_json=excluded.opening_check_json,
-      survey_json=excluded.survey_json, submitted_by_user_id=excluded.submitted_by_user_id, updated_at=excluded.updated_at
+      summary_scope=excluded.summary_scope, survey_json=excluded.survey_json, drive_folder_url=excluded.drive_folder_url,
+      submitted_by_user_id=excluded.submitted_by_user_id, updated_at=excluded.updated_at
   `).run(
     eventRow.id, reportDate || eventRow.start_at || null, cleanText(report.location, 300) || eventRow.location || null,
     participants, cleanText(report.shortArticle, 8000), cleanText(report.insights, 8000), summaryScope,
-    JSON.stringify(openingCheck), JSON.stringify(survey), actor.id, now, now,
+    JSON.stringify(survey), driveFolderUrl, actor.id, now, now,
   );
   // Minutes and feedback are kept only for activities that belong to the event.
-  const eventActivityIds = new Set(db.prepare('SELECT activity_id FROM hub_event_activities WHERE event_id = ?').all(eventRow.id).map((row) => Number(row.activity_id)));
   (Array.isArray(report.activityNotes) ? report.activityNotes : []).forEach((note) => {
     const activityId = Number(note?.activityId);
     if (!eventActivityIds.has(activityId)) return;
@@ -1413,6 +1447,8 @@ export async function createApiHandler(options = {}) {
         const communityNeeds = Array.isArray(body.communityNeeds)
           ? [...new Set(body.communityNeeds.filter((value) => COMMUNITY_NEEDS.has(value)))]
           : [];
+        // Optional, in the words of the person, to monitor the inclusiveness of the participation.
+        const gender = String(body.gender || '').trim().slice(0, 60) || null;
         const locale = LOCALES.has(body.locale) ? body.locale : 'EN';
         const returnTo = safeReturnTo(body.returnTo);
         const fieldErrors = {};
@@ -1443,9 +1479,9 @@ export async function createApiHandler(options = {}) {
         try {
         const result = db.prepare(`
           INSERT INTO users (
-            full_name, email, password_hash, role, pilot_site, phone, locale, account_status, community_needs_json, created_at, updated_at, email_verified_at
-          ) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, NULL)
-        `).run(fullName, email, passwordHash, role, pilotSite, locale, accountStatus, JSON.stringify(communityNeeds), now, now);
+            full_name, email, password_hash, role, pilot_site, phone, locale, account_status, community_needs_json, gender, created_at, updated_at, email_verified_at
+          ) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, NULL)
+        `).run(fullName, email, passwordHash, role, pilotSite, locale, accountStatus, JSON.stringify(communityNeeds), gender, now, now);
         const userId = Number(result.lastInsertRowid);
         createNotification(db, {
           userId, type: 'system', eventType: 'notification_onboarding',
