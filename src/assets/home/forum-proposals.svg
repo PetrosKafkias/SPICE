@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 608 400" role="img" aria-label="Two residents discussing proposals and a vote on the options">
+<title>Two residents discussing proposals and a vote on the options</title>
+<rect width="608" height="400" fill="#FBF6EE"/>
+
+<ellipse cx="304" cy="350" rx="340" ry="80" fill="#E6F2D6"/>
+<rect x="520" y="34" width="13" height="13" rx="2.5" fill="#4E6B3A"/><rect x="536" y="34" width="13" height="13" rx="2.5" fill="#C7DCA7"/><rect x="552" y="34" width="13" height="13" rx="2.5" fill="#F68B2C"/><rect x="520" y="50" width="13" height="13" rx="2.5" fill="#87A35E"/><rect x="552" y="50" width="13" height="13" rx="2.5" fill="#4E6B3A"/>
+<g transform="translate(112 372) scale(1.2)"><rect x="-7" y="-80" width="14" height="16" fill="#8F5E3F"/><path d="M-34 0 V-36 C-34 -58 -20 -68 0 -68 C20 -68 34 -58 34 -36 V0 Z" fill="#4E6B3A"/><circle cx="0" cy="-97" r="20" fill="#8F5E3F"/><circle cx="-14" cy="-108" r="8.5" fill="#2B2622"/><circle cx="-4" cy="-116" r="8.5" fill="#2B2622"/><circle cx="8" cy="-115" r="8.5" fill="#2B2622"/><circle cx="17" cy="-106" r="8.5" fill="#2B2622"/><circle cx="-19" cy="-97" r="8.5" fill="#2B2622"/><circle cx="19" cy="-95" r="8.5" fill="#2B2622"/></g>
+<g transform="translate(496 372) scale(1.2)"><rect x="-24" y="-120" width="48" height="58" rx="22" fill="#6B4A35"/><rect x="-7" y="-80" width="14" height="16" fill="#F3D2B5"/><path d="M-34 0 V-36 C-34 -58 -20 -68 0 -68 C20 -68 34 -58 34 -36 V0 Z" fill="#F68B2C"/><circle cx="0" cy="-97" r="20" fill="#F3D2B5"/><path d="M-21 -95 C-23 -116 -8 -122 2 -121 C16 -120 24 -110 21 -94 C15 -103 4 -107 -6 -105 C-13 -104 -18 -100 -21 -95 Z" fill="#6B4A35"/></g>
+<g transform="translate(56 64)"><rect x="0" y="0" width="112" height="56" rx="14" fill="#FFFFFF"/><path d="M22 55 l-4 16 l20 -16 Z" fill="#FFFFFF"/><rect x="16" y="15" width="80" height="8" rx="4" fill="#C7DCA7"/><rect x="16" y="30" width="56" height="8" rx="4" fill="#C7DCA7"/></g>
+<g transform="translate(440 76)"><rect x="0" y="0" width="112" height="56" rx="14" fill="#FFFFFF"/><path d="M90 55 l4 16 l-20 -16 Z" fill="#FFFFFF"/><rect x="16" y="15" width="80" height="8" rx="4" fill="#FCDDBF"/><rect x="16" y="30" width="64" height="8" rx="4" fill="#FCDDBF"/></g>
+<g transform="translate(196 88)">
+<ellipse cx="108" cy="248" rx="100" ry="9" fill="#3D4440" opacity=".08"/>
+<rect width="216" height="236" rx="18" fill="#FFFFFF"/>
+<rect x="22" y="22" width="120" height="9" rx="4.5" fill="#E2CDAE"/>
+
+<g transform="translate(22 58)">
+<circle cx="12" cy="12" r="12" fill="#4E6B3A"/><path d="M6 12 l4.5 4.5 l8 -9" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="34" y="2" width="110" height="7" rx="3.5" fill="#F1E4D0"/>
+<rect x="34" y="16" width="138" height="9" rx="4.5" fill="#FBF6EE"/><rect x="34" y="16" width="138" height="9" rx="4.5" fill="#4E6B3A"/></g>
+<g transform="translate(22 112)">
+<circle cx="12" cy="12" r="12" fill="#F1E4D0"/>
+<rect x="34" y="2" width="92" height="7" rx="3.5" fill="#F1E4D0"/>
+<rect x="34" y="16" width="138" height="9" rx="4.5" fill="#FBF6EE"/><rect x="34" y="16" width="99.36" height="9" rx="4.5" fill="#87A35E"/></g>
+<g transform="translate(22 166)">
+<circle cx="12" cy="12" r="12" fill="#F1E4D0"/>
+<rect x="34" y="2" width="100" height="7" rx="3.5" fill="#F1E4D0"/>
+<rect x="34" y="16" width="138" height="9" rx="4.5" fill="#FBF6EE"/><rect x="34" y="16" width="49.68" height="9" rx="4.5" fill="#F68B2C"/></g>
+<rect x="22" y="200" width="82" height="22" rx="11" fill="#F68B2C"/><rect x="40" y="208" width="46" height="6" rx="3" fill="#FFFFFF"/>
+</g>
+<g transform="translate(420 236)"><circle r="20" fill="#FCDDBF"/><path d="M-8 9 v-11 h5 l5 -10 c3 0 5 2 4 5 l-1 5 h7 c3 0 4 2 3.5 4.5 l-2 7 c-.5 2 -2 3 -4 3 h-12 Z" fill="#CA7428"/></g>
+<g transform="translate(176 300)"><circle r="16" fill="#C7DCA7"/><path d="M0 7 C-10 0 -10 -8 -5 -9 C-2 -10 0 -7 0 -5 C0 -7 2 -10 5 -9 C10 -8 10 0 0 7 Z" fill="#4E6B3A"/></g>
+
+</svg>

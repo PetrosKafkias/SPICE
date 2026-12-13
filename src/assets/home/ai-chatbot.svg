@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 608 400" role="img" aria-label="A chat assistant answering from project documents">
+<title>A chat assistant answering from project documents</title>
+<rect width="608" height="400" fill="#FBF6EE"/>
+
+<ellipse cx="304" cy="340" rx="320" ry="80" fill="#E6F2D6"/>
+<rect x="520" y="300" width="13" height="13" rx="2.5" fill="#C7DCA7"/><rect x="536" y="300" width="13" height="13" rx="2.5" fill="#4E6B3A"/><rect x="552" y="300" width="13" height="13" rx="2.5" fill="#F68B2C"/><rect x="536" y="316" width="13" height="13" rx="2.5" fill="#87A35E"/><rect x="552" y="316" width="13" height="13" rx="2.5" fill="#C7DCA7"/>
+<g transform="translate(400 70) rotate(8)"><ellipse cx="52" cy="132" rx="46" ry="6" fill="#3D4440" opacity=".08"/><rect width="104" height="128" rx="10" fill="#FFFFFF"/>
+<rect x="14" y="14" width="30" height="30" rx="6" fill="#C7DCA7"/><rect x="14" y="56" width="76" height="7" rx="3.5" fill="#F1E4D0"/><rect x="14" y="70" width="64" height="7" rx="3.5" fill="#F1E4D0"/><rect x="14" y="84" width="72" height="7" rx="3.5" fill="#F1E4D0"/><rect x="14" y="98" width="48" height="7" rx="3.5" fill="#F1E4D0"/></g><g transform="translate(370 92) rotate(-4)"><ellipse cx="52" cy="132" rx="46" ry="6" fill="#3D4440" opacity=".08"/><rect width="104" height="128" rx="10" fill="#FFFFFF"/>
+<rect x="14" y="14" width="30" height="30" rx="6" fill="#FCDDBF"/><rect x="14" y="56" width="76" height="7" rx="3.5" fill="#F1E4D0"/><rect x="14" y="70" width="64" height="7" rx="3.5" fill="#F1E4D0"/><rect x="14" y="84" width="72" height="7" rx="3.5" fill="#F1E4D0"/><rect x="14" y="98" width="48" height="7" rx="3.5" fill="#F1E4D0"/></g>
+<path d="M366 196 C340 206 330 214 318 214" stroke="#8C8F86" stroke-width="2.5" stroke-dasharray="4 7" fill="none" stroke-linecap="round"/>
+<g>
+<ellipse cx="205" cy="342" rx="150" ry="10" fill="#3D4440" opacity=".08"/>
+<rect x="56" y="56" width="300" height="280" rx="20" fill="#FFFFFF"/>
+<path d="M56 76 a20 20 0 0 1 20 -20 h260 a20 20 0 0 1 20 20 v14 h-300 Z" fill="#F1E4D0"/>
+<circle cx="80" cy="73" r="5" fill="#F68B2C"/><circle cx="96" cy="73" r="5" fill="#E2CDAE"/><circle cx="112" cy="73" r="5" fill="#E2CDAE"/>
+<g transform="translate(98 132) scale(1)"><circle r="24" fill="#FCDDBF"/>
+<line x1="0" y1="-14" x2="0" y2="-20" stroke="#F68B2C" stroke-width="3" stroke-linecap="round"/><circle cy="-21" r="3" fill="#F68B2C"/>
+<rect x="-14" y="-12" width="28" height="22" rx="7" fill="#F68B2C"/><circle cx="-6" cy="-1" r="3" fill="#FFFFFF"/><circle cx="6" cy="-1" r="3" fill="#FFFFFF"/></g>
+<rect x="132" y="108" width="180" height="54" rx="14" fill="#EEF5E4"/><path d="M154 161 l-4 16 l20 -16 Z" fill="#EEF5E4"/><rect x="148" y="122" width="140" height="8" rx="4" fill="#C7DCA7"/><rect x="148" y="138" width="104" height="8" rx="4" fill="#C7DCA7"/>
+<rect x="160" y="188" width="168" height="44" rx="14" fill="#F68B2C"/><path d="M306 231 l4 16 l-20 -16 Z" fill="#F68B2C"/><rect x="176" y="200" width="120" height="7" rx="3.5" fill="#FFFFFF"/><rect x="176" y="214" width="76" height="7" rx="3.5" fill="#FFFFFF"/>
+<rect x="132" y="252" width="66" height="30" rx="15" fill="#F1E4D0"/>
+<circle cx="150" cy="267" r="4.5" fill="#CA7428"/><circle cx="165" cy="267" r="4.5" fill="#F68B2C"/><circle cx="180" cy="267" r="4.5" fill="#FCDDBF"/>
+<rect x="76" y="296" width="260" height="26" rx="13" fill="#FBF6EE"/>
+<circle cx="322" cy="309" r="9" fill="#F68B2C"/>
+</g>
+<g transform="translate(486 344)"><path d="M-18 0 h36 l-5 -30 h-26 Z" fill="#CA7428"/>
+<path d="M0 -30 C-4 -52 -22 -60 -30 -76 C-12 -72 -2 -58 0 -30 Z" fill="#87A35E"/>
+<path d="M0 -30 C4 -56 18 -66 30 -84 C30 -60 14 -46 0 -30 Z" fill="#4E6B3A"/>
+<path d="M0 -30 C0 -56 6 -70 2 -92 C14 -72 10 -50 0 -30 Z" fill="#C7DCA7"/></g>
+
+</svg>
