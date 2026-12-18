@@ -1228,6 +1228,72 @@ test('SPICE API supports authentication, persistence, permissions, and state cha
     }
   });
 
+  await t.test('the Municipality and its facilitators keep the pilot timeline, which citizens follow', async () => {
+    const municipality = await request(baseUrl, '/api/auth/demo-login', { method: 'POST', body: { role: 'municipality' } });
+    const facilitator = await request(baseUrl, '/api/auth/demo-login', { method: 'POST', body: { role: 'facilitator' } });
+    const citizen = await request(baseUrl, '/api/auth/demo-login', { method: 'POST', body: { role: 'citizen' } });
+    const initiative = (await request(baseUrl, '/api/hub/initiatives', { cookie: municipality.cookie })).payload.initiatives[0];
+    const path = `/api/hub/initiatives/${initiative.id}/timeline`;
+
+    // The demonstration pilot starts from its part of the SPICE roadmap, plus the project-wide milestones.
+    const staff = await request(baseUrl, path, { cookie: municipality.cookie });
+    assert.equal(staff.status, 200);
+    assert.equal(staff.payload.access.canManage, true);
+    assert.equal(staff.payload.access.canImport, false);
+    assert.equal(staff.payload.items.filter((item) => item.scope === 'pilot').length, 19);
+    assert.equal(staff.payload.items.filter((item) => item.scope === 'project' && item.kind === 'milestone').length, 6);
+    assert.ok(staff.payload.items.every((item, index, all) => index === 0 || all[index - 1].startDate <= item.startDate));
+
+    // Citizens cannot change it.
+    const body = { kind: 'activity', title: 'Walk around the park', phaseNumber: 2, startDate: '2027-02-01', endDate: '2027-02-03', format: 'in_person', audience: 'Residents', visible: false };
+    assert.equal((await request(baseUrl, path, { method: 'POST', cookie: citizen.cookie, body })).status, 403);
+    assert.equal((await request(baseUrl, path, { method: 'POST', body })).status, 401);
+
+    // Dates are checked.
+    const invalid = await request(baseUrl, path, { method: 'POST', cookie: facilitator.cookie, body: { ...body, endDate: '2027-01-15' } });
+    assert.equal(invalid.status, 400);
+    assert.ok(invalid.payload.fieldErrors.endDate);
+
+    // An assigned facilitator adds a hidden draft; citizens see it only once it is shown.
+    const created = await request(baseUrl, path, { method: 'POST', cookie: facilitator.cookie, body });
+    assert.equal(created.status, 201);
+    const itemId = created.payload.item.id;
+    assert.equal(created.payload.item.visible, false);
+    const hidden = await request(baseUrl, path, { cookie: citizen.cookie });
+    assert.equal(hidden.status, 200);
+    assert.equal(hidden.payload.access.canManage, false);
+    assert.equal(hidden.payload.items.some((item) => item.id === itemId), false);
+    assert.equal(hidden.payload.items[0].reference, undefined);
+    assert.equal((await request(baseUrl, `${path}?view=citizen`, { cookie: municipality.cookie })).payload.items.some((item) => item.id === itemId), false);
+
+    const shown = await request(baseUrl, `/api/hub/timeline/${itemId}`, { method: 'PATCH', cookie: municipality.cookie, body: { visible: true, dateStatus: 'approximate' } });
+    assert.equal(shown.status, 200);
+    assert.equal(shown.payload.item.title, 'Walk around the park');
+    assert.equal(shown.payload.item.dateStatus, 'approximate');
+    assert.ok((await request(baseUrl, path, { cookie: citizen.cookie })).payload.items.some((item) => item.id === itemId));
+
+    // A milestone is a single day.
+    const milestone = await request(baseUrl, path, { method: 'POST', cookie: municipality.cookie, body: { kind: 'milestone', title: 'Design presented to the city council', startDate: '2027-05-10', endDate: '2027-06-01' } });
+    assert.equal(milestone.status, 201);
+    assert.equal(milestone.payload.item.endDate, '2027-05-10');
+
+    // Project-wide milestones belong to the administrators; the pilot's own items can be removed.
+    const projectItem = staff.payload.items.find((item) => item.scope === 'project');
+    const projectEdit = await request(baseUrl, `/api/hub/timeline/${projectItem.id}`, { method: 'PATCH', cookie: municipality.cookie, body: { title: 'Changed' } });
+    assert.equal(projectEdit.status, 403);
+    assert.equal(projectEdit.payload.code, 'TIMELINE_PROJECT_ITEM');
+    assert.equal((await request(baseUrl, `/api/hub/timeline/${itemId}`, { method: 'DELETE', cookie: citizen.cookie })).status, 403);
+    assert.equal((await request(baseUrl, `/api/hub/timeline/${itemId}`, { method: 'DELETE', cookie: facilitator.cookie })).status, 200);
+    assert.equal((await request(baseUrl, `/api/hub/timeline/${milestone.payload.item.id}`, { method: 'DELETE', cookie: municipality.cookie })).status, 200);
+
+    // The roadmap can only be imported into an empty timeline.
+    const reimport = await request(baseUrl, `${path}/import`, { method: 'POST', cookie: municipality.cookie });
+    assert.equal(reimport.status, 409);
+    assert.equal(reimport.payload.code, 'TIMELINE_NOT_EMPTY');
+    const audit = api.db.prepare("SELECT action FROM audit_log WHERE action LIKE 'hub.timeline.%'").all().map((entry) => entry.action);
+    assert.deepEqual([...new Set(audit)].sort(), ['hub.timeline.create', 'hub.timeline.delete', 'hub.timeline.update']);
+  });
+
   await t.test('sign-out invalidates the server session', async () => {
     const signOut = await request(baseUrl, '/api/auth/signout', { method: 'POST', cookie: demoCookie });
     assert.equal(signOut.status, 200);

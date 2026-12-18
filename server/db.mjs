@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { seedDatabase } from './seed.mjs';
+import { seedPilotTimelines } from './timeline.mjs';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const migrationsDirectory = resolve(dirname(fileURLToPath(import.meta.url)), 'migrations');
@@ -54,6 +55,9 @@ export async function createDatabase({ databasePath = defaultDatabasePath(), see
   db.exec('PRAGMA journal_mode = DELETE');
   db.exec('PRAGMA busy_timeout = 5000');
   runMigrations(db);
-  if (seed) await seedDatabase(db);
+  if (seed) {
+    await seedDatabase(db);
+    seedPilotTimelines(db);
+  }
   return db;
 }

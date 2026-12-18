@@ -10,6 +10,7 @@ import {
 } from './security.mjs';
 import { sendAccountVerificationEmail } from './email.mjs';
 import { hasPermission, normalizeRole } from './permissions.mjs';
+import { hasPilotRoadmap, importPilotRoadmap, readTimelineFields, timelineFieldErrors, timelineItemFromRow } from './timeline.mjs';
 import {
   ACTIVITY_WORKFLOW_STATUSES,
   activityTransitionsFor,
@@ -2264,6 +2265,114 @@ export async function createApiHandler(options = {}) {
         }
         addAudit(db, { actor: session.user, action: 'hub.activity.update', targetType: 'hub_activity', targetId: activityId, previousValue: { status: activity.status, workflowStatus: currentWorkflowStatus }, newValue: { status, workflowStatus: requestedWorkflowStatus, ...(statusChanged ? { transition: activityTransitionLabel(currentWorkflowStatus, requestedWorkflowStatus) } : {}) }, reason: body.reason || null });
         sendJson(response, 200, { activity: activityFromRow(withEventIds(db, db.prepare('SELECT * FROM hub_activities WHERE id = ?').get(activityId))) });
+        return true;
+      }
+
+      // The pilot timeline: everyone who can see the pilot follows it, and the Municipality and its assigned
+      // facilitators keep it up to date. Project-wide milestones (no pilot) are changed by administrators only.
+      const timelineMatch = pathname.match(/^\/api\/hub\/initiatives\/(\d+)\/timeline(\/import)?$/);
+      if (timelineMatch && (method === 'GET' || method === 'POST')) {
+        const initiativeId = Number(timelineMatch[1]);
+        const initiative = db.prepare('SELECT * FROM hub_initiatives WHERE id = ?').get(initiativeId);
+        if (!initiative) { sendError(response, 404, 'Pilot site not found.'); return true; }
+        const { user } = getSessionUser(db, request);
+        const canManage = Boolean(user && hasPermission(user, 'hub:facilitate') && canOperateInitiative(db, user, initiative));
+        if (method === 'GET') {
+          if (timelineMatch[2]) { sendError(response, 405, 'Method not allowed.'); return true; }
+          // The same audience as the pilot's roadmap (GET /api/hub/initiatives/:id).
+          const participant = user && db.prepare('SELECT 1 FROM hub_participants WHERE initiative_id = ? AND user_id = ?').get(initiativeId, user.id);
+          const publicAccess = ['active', 'completed'].includes(initiative.lifecycle_status) && ['published', 'active', 'paused', 'completed'].includes(initiative.status) && (initiative.visibility === 'public' || participant);
+          if (!canManage && !publicAccess) { sendError(response, user ? 403 : 401, user ? 'This pilot site is not available to your account.' : 'Please log in to view this pilot site.'); return true; }
+          const staffView = canManage && url.searchParams.get('view') !== 'citizen';
+          const rows = db.prepare(`
+            SELECT * FROM hub_timeline_items
+            WHERE (initiative_id = ? OR initiative_id IS NULL) AND (? = 1 OR visible = 1)
+            ORDER BY start_date, end_date, id
+          `).all(initiativeId, staffView ? 1 : 0);
+          const pilotItemCount = rows.filter((row) => row.initiative_id != null).length;
+          sendJson(response, 200, {
+            items: rows.map((row) => timelineItemFromRow(row, { staff: staffView })),
+            access: { canManage: staffView, canImport: staffView && pilotItemCount === 0 && hasPilotRoadmap(initiative.pilot_slug) },
+          });
+          return true;
+        }
+        const session = requireUser(db, request, response);
+        if (!session) return true;
+        if (!canManage) { sendError(response, 403, 'Only the Municipality and the facilitators of this pilot can change its timeline.'); return true; }
+        const now = new Date().toISOString();
+        if (timelineMatch[2]) {
+          const existing = Number(db.prepare('SELECT COUNT(*) AS count FROM hub_timeline_items WHERE initiative_id = ?').get(initiativeId).count);
+          if (existing > 0) { sendError(response, 409, 'The roadmap can only be imported into an empty timeline.', null, 'TIMELINE_NOT_EMPTY'); return true; }
+          if (!hasPilotRoadmap(initiative.pilot_slug)) { sendError(response, 404, 'There is no SPICE roadmap for this pilot.', null, 'TIMELINE_NO_ROADMAP'); return true; }
+          db.exec('BEGIN IMMEDIATE');
+          try {
+            const imported = importPilotRoadmap(db, { initiativeId, pilotSlug: initiative.pilot_slug, userId: session.user.id, now });
+            addAudit(db, { actor: session.user, action: 'hub.timeline.import', targetType: 'hub_initiative', targetId: initiativeId, newValue: { imported } });
+            db.exec('COMMIT');
+          } catch (error) {
+            db.exec('ROLLBACK');
+            throw error;
+          }
+          const rows = db.prepare('SELECT * FROM hub_timeline_items WHERE initiative_id = ? OR initiative_id IS NULL ORDER BY start_date, end_date, id').all(initiativeId);
+          sendJson(response, 201, { items: rows.map((row) => timelineItemFromRow(row, { staff: true })) });
+          return true;
+        }
+        const body = await readJson(request);
+        const fields = readTimelineFields(body);
+        const fieldErrors = timelineFieldErrors(fields);
+        if (Object.keys(fieldErrors).length) { sendError(response, 400, 'Please correct the highlighted fields.', fieldErrors, 'TIMELINE_INVALID'); return true; }
+        const result = db.prepare(`
+          INSERT INTO hub_timeline_items (
+            initiative_id, kind, phase_number, title, description, format, audience, start_date, end_date,
+            date_status, visible, created_by_user_id, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(
+          initiativeId, fields.kind, fields.phase_number, fields.title, fields.description, fields.format, fields.audience,
+          fields.start_date, fields.end_date, fields.date_status, fields.visible, session.user.id, now, now,
+        );
+        const itemId = Number(result.lastInsertRowid);
+        addAudit(db, { actor: session.user, action: 'hub.timeline.create', targetType: 'hub_timeline_item', targetId: itemId, newValue: { initiativeId, kind: fields.kind, title: fields.title } });
+        sendJson(response, 201, { item: timelineItemFromRow(db.prepare('SELECT * FROM hub_timeline_items WHERE id = ?').get(itemId), { staff: true }) });
+        return true;
+      }
+
+      const timelineItemMatch = pathname.match(/^\/api\/hub\/timeline\/(\d+)$/);
+      if (timelineItemMatch && (method === 'PATCH' || method === 'DELETE')) {
+        const session = requireUser(db, request, response);
+        if (!session) return true;
+        const row = db.prepare('SELECT * FROM hub_timeline_items WHERE id = ?').get(Number(timelineItemMatch[1]));
+        if (!row) { sendError(response, 404, 'Timeline item not found.'); return true; }
+        const initiative = row.initiative_id == null ? null : db.prepare('SELECT * FROM hub_initiatives WHERE id = ?').get(row.initiative_id);
+        const allowed = initiative
+          ? hasPermission(session.user, 'hub:facilitate') && canOperateInitiative(db, session.user, initiative)
+          : normalizeRole(session.user.role) === 'admin';
+        if (!allowed) {
+          sendError(response, 403, initiative ? 'Only the Municipality and the facilitators of this pilot can change its timeline.' : 'Project-wide milestones are managed by the platform administrators.', null, initiative ? 'FORBIDDEN' : 'TIMELINE_PROJECT_ITEM');
+          return true;
+        }
+        if (method === 'DELETE') {
+          db.prepare('DELETE FROM hub_timeline_items WHERE id = ?').run(row.id);
+          addAudit(db, { actor: session.user, action: 'hub.timeline.delete', targetType: 'hub_timeline_item', targetId: row.id, previousValue: { initiativeId: row.initiative_id, title: row.title, startDate: row.start_date, endDate: row.end_date } });
+          sendJson(response, 200, { deleted: true });
+          return true;
+        }
+        const body = await readJson(request);
+        const fields = readTimelineFields(body, row);
+        const fieldErrors = timelineFieldErrors(fields);
+        if (Object.keys(fieldErrors).length) { sendError(response, 400, 'Please correct the highlighted fields.', fieldErrors, 'TIMELINE_INVALID'); return true; }
+        db.prepare(`
+          UPDATE hub_timeline_items SET kind=?, phase_number=?, title=?, description=?, format=?, audience=?, start_date=?,
+            end_date=?, date_status=?, visible=?, updated_at=? WHERE id=?
+        `).run(
+          fields.kind, fields.phase_number, fields.title, fields.description, fields.format, fields.audience, fields.start_date,
+          fields.end_date, fields.date_status, fields.visible, new Date().toISOString(), row.id,
+        );
+        addAudit(db, {
+          actor: session.user, action: 'hub.timeline.update', targetType: 'hub_timeline_item', targetId: row.id,
+          previousValue: { title: row.title, startDate: row.start_date, endDate: row.end_date, dateStatus: row.date_status, visible: Boolean(row.visible) },
+          newValue: { title: fields.title, startDate: fields.start_date, endDate: fields.end_date, dateStatus: fields.date_status, visible: Boolean(fields.visible) },
+        });
+        sendJson(response, 200, { item: timelineItemFromRow(db.prepare('SELECT * FROM hub_timeline_items WHERE id = ?').get(row.id), { staff: true }) });
         return true;
       }
 

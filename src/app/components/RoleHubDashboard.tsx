@@ -21,6 +21,7 @@ import { resolveSpiceResource, type SpiceResource } from '../data/spiceResources
 import PhaseChangeDialog from './PhaseChangeDialog';
 import PilotSelector from './PilotSelector';
 import ObjectiveWorkspace from './ObjectiveWorkspace';
+import PilotTimeline from './PilotTimeline';
 import ObjectiveCoverage from './ObjectiveCoverage';
 import CitizenEvents from './CitizenEvents';
 import ObjectiveTabs, { type ObjectiveTab } from './ObjectiveTabs';
@@ -605,6 +606,8 @@ export default function RoleHubDashboard() {
           </div>
         )}
       </section>
+      {/* The pilot timeline: citizens follow it, the Municipality and its facilitators keep it up to date. */}
+      <PilotTimeline initiativeId={detail.id} citizenPreview={previewingAsCitizen} />
       {!citizenView && selectedPhaseNumber != null && (
         <ObjectiveWorkspace
           key={`${detail.id}-${selectedPhaseNumber}`}
